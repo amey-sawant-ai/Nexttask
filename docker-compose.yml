@@ -1,0 +1,43 @@
+services:
+  db:
+    image: mongo:8.0
+    container_name: nexttask-db
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    restart: unless-stopped
+
+  server:
+    build:
+      context: ./nexttask-server
+      dockerfile: Dockerfile
+    container_name: nexttask-server
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - MONGODB_URI=mongodb://db:27017/nexttask
+      - NODE_ENV=production
+      - CLIENT_URL=http://localhost:3000
+      - JWT_SECRET=super-secret-key-that-should-be-very-long-and-random-123456
+      - JWT_EXPIRES_IN=7d
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  client:
+    build:
+      context: ./nexttask-client
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_URL=http://localhost:5000/api
+    container_name: nexttask-client
+    ports:
+      - "3000:80"
+    depends_on:
+      - server
+    restart: unless-stopped
+
+volumes:
+  mongodb_data:
